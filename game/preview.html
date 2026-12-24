@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!-- 动作预览：把游戏里同一类动作集中在一起看。只给制作的人用，不是游戏的一部分。
+     用的是游戏本身的人物和动作代码，游戏改了，这里也会跟着变。要加新的动作，在 CLIPS 里加一段 -->
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动作预览</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html,body { height:100%; overflow:hidden; font-family:"PingFang SC","Avenir Next",sans-serif; }
+  main { height:100dvh; display:grid; grid-template-columns:1fr 330px; }
+  #pic { position:relative; min-width:0; min-height:0; overflow:hidden; display:grid; grid-template-rows:1fr auto; }
+  #frame { position:relative; min-height:0; overflow:hidden; clip-path:inset(0); isolation:isolate; } /* 背景单独一层，也只在这个框里显示 */
+  #frame #stage { position:absolute; inset:0; overflow:hidden; }
+  #cap { display:none; }
+  #veil { display:none; }
+  #tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 16px; border-top:2.5px solid var(--ink); background:var(--paper); }
+  button { font:inherit; color:var(--ink); background:var(--paper); border:2.5px solid var(--ink); border-radius:16px; cursor:pointer; }
+  #tools button { min-height:48px; padding:0 18px; font-size:17px; font-weight:600; }
+  button[aria-pressed="true"] { background:#cfe5da; }
+  #now { margin-left:auto; font-size:17px; font-weight:600; font-variant-numeric:tabular-nums; }
+  aside { min-height:0; overflow:auto; border-left:2.5px solid var(--ink); background:var(--paper); padding:16px; }
+  aside h1 { font-size:21px; margin:0 0 12px; }
+  aside h2 { font-size:16px; margin:16px 0 8px; }
+  #list button { display:block; width:100%; text-align:left; padding:10px 14px; margin:0 0 8px; font-size:16px; line-height:1.4; }
+  #groups { display:grid; gap:8px; margin-bottom:16px; }
+  #groups button { min-height:48px; padding:6px 14px; font-size:16px; font-weight:600; text-align:left; }
+  #all { width:100%; min-height:48px; font-size:17px; font-weight:600; }
+  @media (max-width:820px) { main { grid-template-columns:1fr; grid-template-rows:58% 1fr; } aside { border-left:0; border-top:2.5px solid var(--ink); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="inkdefs"><pattern id="wash" width="420" height="420" patternUnits="userSpaceOnUse"><image href="art/wash.png" width="420" height="420"/></pattern><pattern id="paper" width="420" height="420" patternUnits="userSpaceOnUse"><image href="art/paper.webp" width="420" height="420"/></pattern><g id="dyes"></g></defs></svg>
+<main>
+  <section id="pic">
+    <div id="frame"><div id="back"></div><svg id="stage" viewBox="0 0 1200 750" role="img" aria-label="动作预览"></svg><div id="fore"></div></div>
+    <div id="tools">
+      <button id="again">从头看</button>
+      <button id="stop" aria-pressed="false">暂停</button>
+      <button id="step">下一格</button>
+      <button id="slow" aria-pressed="false">慢放</button>
+      <button id="near" aria-pressed="false">放大</button>
+      <span id="now" aria-live="off"></span>
+    </div>
+  </section>
+  <aside>
+    <h1>动作预览</h1>
+    <div id="groups"></div>
+    <button id="all" aria-pressed="true">这一组连着看</button>
+    <div id="list"></div>
+  </aside>
+</main>
+<div id="veil"></div><div id="cap"></div>
+<script src="lines.js"></script>
+<script src="engine.js"></script>
+<script src="ink.js"></script>
+<script src="art.js"></script>
+<script src="rig.js"></script>
+<script src="act1.js"></script>
+<script src="act2.js"></script>
+<script src="act3.js"></script>
+<script src="act4.js"></script>
+<script src="act5.js"></script>
+<script src="act6.js"></script>
+<script>
+"use strict"; { // 大括号：这里的名字只在这一页用，不和游戏里的混在一起
+/* ---------- 每一段：set 摆好场景，go 做动作，box 是“放大”时看的范围 ---------- */
+const WAITING = { pics:["waiting.jpg"], box:"-20 185 640 560" }, EXAM = { pics:["exam.jpg","exam-door.png"], box:"370 225 640 510" }, STOOL = { pics:["corner.jpg"], box:"290 330 560 420" }, TABLE = { pics:["waiting.jpg"], box:"430 290 460 440" };
+/* 第 3 幕的小凳子：位置和 act3.js 的 height 一样 */
+const LOW = act3.LOW;
+const stool = (o,y) => { $("#K").setAttribute("transform",`translate(${LOW.SEAT} ${LOW.Y-LOW.UP*y}) scale(${LOW.S})`); $("#K").innerHTML = child({mood:"okay",...o}); };
+function corner({ away=false, off=false }={}){
+  const { Y,S,SEAT,VIEW:[VX,VY,VZ] } = LOW, big = (x,html) => `<g transform="translate(${x} ${Y}) scale(${S})">${html}</g>`;
+  draw(`${bg("corner.jpg","",{ at:LOW.VIEW, mirror:400 })}<g id="world" transform="translate(${VX} ${VY}) scale(${VZ})">${big(405,adult({gaze:.8}))}${big(884,adult({look:"nurse",folder:true,gaze:-.7}))}<g id="things"></g><g id="K"></g><g id="shoes">${off?[-1,1].map(d => at(SEAT+d*(27*S+14), Y+40, S*.96, shoe(SHOES[kid.shoes],d*.74))).join(""):""}</g></g>`);
+  if(away) act3.onTable(["toy","book"]);
+}
+const chairs = (sitting,o={}) => { act2.drawRoom(); act2.kidSit(o); if(!sitting){ $("#A").innerHTML = adult({gaze:.3}); $("#kid").setAttribute("transform","translate(385 710) scale(.9)"); $("#kid").innerHTML = child({mood:"okay",gaze:0,...o}); } };
+const bigHas = id => { act2.keep = id; act2.big(); }; // 家长正拿着书或玩具
+const room = (K,y) => { act3.drawRoom(); act3.pose("#K",child(K),ROOM.bed,y); };
+
+const DESK = { pics:["desk.jpg","counter.webp"], box:"190 320 500 430" }, BED = { pics:["exam.jpg","exam-door.png"], box:"330 240 640 500" };
+const desk = () => { draw(`${bg("desk.jpg")}<svg width="1200" height="600">${at(855,770,.95,adult({look:"desk",gaze:-.6}))}</svg>${img("counter.webp")}<g id="A" transform="translate(235 706) scale(.9)">${adult({gaze:.8})}</g><g id="kid" transform="translate(425 714) scale(.9)">${child({mood:"okay",gaze:.8})}</g>`); };
+const withDoctor = o => { act3.drawRoom(); act3.pose("#A",adult({gaze:-.8}),ROOM.right); act3.sitting({gaze:-.8,...o}); act3.pose("#R",act3.doctor()(0),DOC); };
+const afterPoke = () => { kid.after = "okay"; act6.held = null; act6.ready(); };
+const onTable = () => ({ at:[0,act2.low()] }), atTable = id => { kid.toy = id; act2.drawRoom(); bigHas("book"); act2.table({ toy:onTable }); };
+const ready4 = () => { act4.nx = act4.ax = null; act4.s = { mood:"okay", gaze:-.7, sleeve:1 }; act4.set(); act4.kidNow(); };
+const CLIPS = [
+  { act:"第 2 幕：候诊室", name:"走到椅子前，大人和孩子坐下", ...WAITING, set(){ chairs(false); },
+    go:() => Promise.all([act2.bigSit(true,{gaze:.7}), wait(220).then(() => act2.hop(true,{gaze:.4}))]), end(){ $("#A").innerHTML = adult({sit:true,gaze:.7}); act2.kidSit({gaze:.4}); } },
+  { act:"第 2 幕：候诊室", name:"选了玩具，孩子起身", ...WAITING, set(){ chairs(true,{noBook:true,gaze:.6}); bigHas("book"); }, go:() => act2.hop(false,{noBook:true,gaze:.6}) },
+  { act:"第 2 幕：候诊室", name:"玩完玩具，孩子坐回去", ...WAITING, set(){ chairs(false,{noBook:true}); bigHas("book"); }, go:() => act2.hop(true,{noBook:true}), end(){ act2.kidSit({noBook:true}); } },
+  { act:"第 2 幕：候诊室", name:"轮到了，两个人起身", ...WAITING, set(){ chairs(true,{gaze:.8}); }, go:() => Promise.all([act2.bigSit(false,{gaze:.8}), wait(220).then(() => act2.hop(false,{gaze:.8}))]) },
+  { act:"第 3 幕：量身高", name:"坐到小凳子上", ...STOOL, set(){ corner(); stool({gaze:.8},0); }, go:() => sitDown(({sit,dip,y}) => stool({sit,dip,gaze:-.5},y)), end(){ stool({sit:true,gaze:-.5},1); } },
+  { act:"第 3 幕：量身高", name:"脱了鞋，起身", ...STOOL, set(){ corner({away:true,off:true}); stool({sit:true,bare:true,shoesOn:[0,0],gaze:-.3},1); }, go:() => standUp(({sit,dip,y}) => stool({bare:true,shoesOn:[0,0],sit,dip,gaze:.6},y)) },
+  { act:"第 3 幕：量身高", name:"量完身高，坐回小凳子", ...STOOL, set(){ corner({away:true,off:true}); stool({bare:true,shoesOn:[0,0],gaze:0},0); }, go:() => sitDown(({sit,dip,y}) => stool({bare:true,shoesOn:[0,0],sit,dip,gaze:.3},y)), end(){ stool({sit:true,bare:true,shoesOn:[0,0],gaze:.3},1); } },
+  { act:"第 3 幕：量身高", name:"穿好鞋，拿着东西起身", ...STOOL, set(){ corner(); stool({sit:true,gaze:.6},1); }, go:() => standUp(({sit,dip,y}) => stool({sit,dip,gaze:.6},y)) },
+  { act:"第 3 幕：诊室", name:"坐到床上", ...EXAM, set(){ room({mood:"okay",gaze:0},668); act3.pose("#N",adult({look:"nurse",folder:true,gaze:.8}),330); act3.pose("#A",adult({gaze:-.8}),ROOM.right); },
+    go:() => sitDown(({sit,dip,y}) => act3.pose("#K",child({mood:"okay",gaze:0,sit,dip}),ROOM.bed,lerp(668,ROOM.sitY,y))), end(){ act3.sitting(); } },
+  { act:"第 6 幕：回家", name:"从床上起身，站到台阶上", ...EXAM, set(){ room({mood:"okay",sit:true,gaze:-.6},ROOM.sitY); $("#rdoor").setAttribute("transform","translate(-90 0) scale(.16 1)"); act3.pose("#N",adult({look:"nurse",gaze:.8}),58); act3.pose("#A",adult({gaze:-.8}),NEAR.right); },
+    go:() => standUp(({sit,dip,y}) => act3.pose("#K",child({mood:"okay",gaze:-.4,sit,dip}),ROOM.bed,lerp(668,ROOM.sitY,y))) },
+  { group:1, act:"挥手", name:"第 2 幕：孩子在前台挥手", ...DESK, set:desk, go:() => waveHello(wave => { $("#kid").innerHTML = child({mood:"okay",gaze:.8,wave}); }), end(){ $("#kid").innerHTML = child({mood:"okay",gaze:.8}); } },
+  { group:1, act:"挥手", name:"第 3 幕：孩子向医生挥手", ...BED, set:() => withDoctor(), go:() => waveHello(wave => act3.sitting({gaze:-.8,wave})), end(){ act3.sitting({gaze:-.8}); } },
+  { group:1, act:"挥手", name:"第 3 幕：医生挥手再见", ...BED, box:"200 160 640 580", set:() => withDoctor({gaze:-.6}), go:() => waveHello(wave => act3.pose("#R",act3.doctor({wave})(0),DOC)), end(){ act3.pose("#R",act3.doctor()(0),DOC); } },
+  { group:1, act:"挥手", name:"第 6 幕：护士在门口挥手", ...BED, box:"-60 160 640 580", set(){ room({mood:"okay",sit:true,gaze:-.6},ROOM.sitY); $("#rdoor").setAttribute("transform","translate(-90 0) scale(.16 1)"); act3.pose("#A",adult({gaze:-.8}),NEAR.right); act3.pose("#N",adult({look:"nurse",gaze:.8}),58); },
+    go:() => waveHello(wave => act3.pose("#N",adult({look:"nurse",gaze:.8,wave}),58)), end(){ act3.pose("#N",adult({look:"nurse",gaze:.8}),58); } },
+  { group:1, act:"抱玩具", name:"第 6 幕：伸手拿玩具，抱住", ...BED, set:afterPoke, go:() => act6.take("toy") },
+  { group:1, act:"抱玩具", name:"第 6 幕：把玩具放回床上", ...BED, set(){ afterPoke(); act6.hugged(); act4.things(["book"]); }, go:() => act6.putToy() },
+  { group:1, act:"看书", name:"第 2 幕：打开书", ...WAITING, set(){ act2.drawRoom(); act2.kidSit({noToy:true,gaze:0}); }, go:() => act2.openBook(true) },
+  { group:1, act:"看书", name:"第 2 幕：合上书", ...WAITING, set(){ act2.drawRoom(); act2.kidSit({bare:true,read:1,gaze:0}); }, go:() => act2.openBook(false) },
+  { group:1, act:"看书", name:"第 6 幕：大人递书，孩子打开", ...BED, set:afterPoke, go:() => act6.take("book") },
+  { group:1, act:"卷袖子", name:"第 4 幕：孩子自己卷袖子", ...BED, set(){ act4.s = { mood:"neutral", gaze:-.8, sleeve:0 }; act4.set(); act4.kidNow(); }, go:() => act4.roll(1) },
+  { group:1, act:"卷袖子", name:"第 6 幕：孩子自己放下袖子", ...BED, set(){ afterPoke(); act4.kidNow({ gaze:-.6 }); }, go:() => act4.roll(0) },
+  { group:2, act:"收拾玩具和书", name:"第 4 幕：把书和玩具放到床上", ...BED, set(){ act4.s = { mood:"neutral", gaze:.7, bare:false }; act4.set(); act4.things([]); act4.kidNow(); }, go:() => act4.putAway(), end(){ act4.kidNow({ bare:true, gaze:0 }); } },
+  { group:2, act:"收拾玩具和书", name:"第 6 幕：回家前，从床上拿起来", ...BED, set(){ afterPoke(); delete act4.s.sleeve; act4.kidNow({ bare:false, noToy:true, noBook:true, gaze:0 }); }, go:() => act4.putAway(true) },
+  { group:2, act:"收拾玩具和书", name:"第 3 幕：量身高前，放到小桌子上", ...STOOL, set(){ corner(); act3.mine = {}; act3.atStool({ gaze:-.5 }); }, go:() => act3.tidy() },
+  { group:2, act:"收拾玩具和书", name:"第 3 幕：量完身高，从小桌子上拿起来", ...STOOL, set(){ corner({ away:true }); act3.mine = {}; act3.atStool({ noToy:true, noBook:true, gaze:0 }); }, go:() => act3.tidy(true) },
+  { group:2, act:"收拾玩具和书", name:"第 2 幕：玩玩具前，把书交给家长", ...WAITING, set(){ chairs(true,{gaze:0}); }, go:() => act2.give("book") },
+  { group:2, act:"收拾玩具和书", name:"第 2 幕：玩完，从家长手里拿回书", ...WAITING, set(){ chairs(true,{noBook:true,gaze:0}); bigHas("book"); }, go:() => act2.give("book",true) },
+  { group:2, act:"收拾玩具和书", name:"第 2 幕：看书前，把玩具交给家长", ...WAITING, set(){ chairs(true,{gaze:0}); }, go:() => act2.give("toy") },
+  { group:2, act:"收拾玩具和书", name:"第 2 幕：看完书，从家长手里拿回玩具", ...WAITING, set(){ chairs(true,{noToy:true,gaze:0}); bigHas("toy"); }, go:() => act2.give("toy",true) },
+  { group:3, act:"说话", name:"第 2 幕：前台和大人说话", ...DESK, box:"140 110 860 480", set:desk, go:() => sayAll(ACT2.checkIn) },
+  { group:3, act:"说话", name:"第 3 幕：医生说话", ...BED, box:"250 90 600 470", set(){ withDoctor(); bubbleMax = 260; }, go:() => sayAll(ACT3.done) },
+  { group:3, act:"说话", name:"第 4 幕：护士说话", ...BED, box:"270 90 600 470", set(){ act4.s = { mood:"neutral", gaze:-.7, sleeve:0 }; act4.set(); act4.kidNow(); }, go:() => sayAll(ACT4.plan) },
+  ...Object.entries({ plane:"飞机", car:"小汽车", blocks:"积木", bear:"小熊", bunny:"兔子", dino:"恐龙" }).map(([id,name]) => ({ group:4, act:"第 2 幕：玩玩具", name:"玩"+name, ...TABLE, set(){ atTable(id); }, go:() => act2.play(), end(){ act2.table({ toy:onTable }); } })),
+  { group:4, act:"第 2 幕：玩玩具", name:"把玩具放到桌上", ...TABLE, set(){ act2.drawRoom(); bigHas("book"); const [x,y] = act2.TABLE; $("#kid").setAttribute("transform",`translate(${x} ${y}) scale(.9)`); $("#kid").innerHTML = child({mood:"okay",noBook:true,gaze:0}); }, go:() => act2.setDown() },
+  { group:5, act:"第 3 幕：医生", name:"听心跳", ...BED, box:"330 200 560 500", set(){ withDoctor({gaze:-.3}); }, async go(){ const A = act3.chest(), rest = [30,-330], hold = p => act3.pose("#R",act3.doctor({reach:STETH(p),steth:p})(0),DOC); await anim(700, k => hold(mix2([64,-240],rest,k))); await act3.lower(true,{gaze:-.3}); await anim(1500, k => hold(mix2(rest,A,k))); await wait(1200); await anim(1200, k => hold(mix2(A,[0,-306],k))); act3.pose("#R",act3.doctor()(0),DOC); await act3.lower(false); } },
+  { group:5, act:"第 3 幕：医生", name:"拿出小灯，看耳朵，放回口袋", ...BED, box:"330 200 560 500", set(){ withDoctor({gaze:-.3}); }, async go(){ const rest = [80,-330], E = act3.earAt(); await act3.pocket(true,rest); await wait(300); await anim(1500, k => act3.tool(mix2(rest,E,k))); await wait(900); await anim(1000, k => act3.tool(mix2(E,rest,k))); await act3.pocket(false,rest); } },
+  { group:5, act:"第 4、5 幕：护士", name:"用棉签擦手臂", ...BED, box:"300 230 560 500", set:ready4, go:() => act4.swab() },
+  { group:5, act:"第 4、5 幕：护士", name:"打针（选了看）", ...BED, box:"300 230 560 500", set(){ kid.look = "look"; ready4(); }, async go(){ const rest = [72,-300]; await act4.fetch(NEEDLE); await act4.near(true,{ reach:rest, ...NEEDLE }); await act5.move(rest,act5.hand(26),1500); await wait(300); await act5.move(act5.hand(26),act5.hand(-6),700); await wait(1200); await act5.move(act5.hand(-6),act5.hand(40),700); await act5.move(act5.hand(40),rest,800); await act4.near(false,{ reach:rest, ...NEEDLE }); await act4.putBack(NEEDLE); } },
+  { group:5, act:"第 4、5 幕：护士", name:"贴创可贴", ...BED, box:"300 230 560 500", set:ready4, go:() => act5.patch() } ];
+const GROUPS = ["坐下和起身","挥手、拿东西、看书、卷袖子","收拾玩具和书","说话","玩玩具（新）","医生和护士的工具（新）"], groupOf = i => CLIPS[i].group||0, first = g => CLIPS.findIndex((c,i) => groupOf(i)===g);
+
+/* ---------- 播放 ---------- */
+let at0 = 0, one = false, hold = false, speed = 1, near = false, clock = 0, state = "before", spent = 0;
+const press = (id,on) => $(id).setAttribute("aria-pressed",on);
+const view = () => stage.setAttribute("viewBox", near ? CLIPS[at0].box : "0 0 1200 750"), fit = () => { view(); fitPlates(); };
+const next = i => i+1<CLIPS.length && groupOf(i+1)===groupOf(i) ? i+1 : first(groupOf(i)); // 只在这一组里循环
+function mark(){ press("#all",!one); document.querySelectorAll("#list button").forEach(b => b.setAttribute("aria-pressed",+b.dataset.i===at0)); }
+function label(){ $("#now").textContent = `第 ${at0+1} 段　${(spent/1000).toFixed(2)} 秒`; }
+async function show(i){
+  at0 = i; mark(); view(); reset(); stage.innerHTML = ""; freshKid(); Object.assign(kid,{ shirt:"sun", pants:"blue", shoes:"red", toy:"bear", book:"cat" }); spent = 0; state = "before"; label();
+  const c = CLIPS[i]; await need(c.pics); c.set(); await wait(900); state = "moving"; await c.go(); state = "after"; if(c.end) c.end(); await wait(1300); show(one ? i : next(i));
+}
+/* 时间由这一页来走，才能慢放和一格一格看 */
+const frame = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => f===tick ? 0 : frame(f);
+const go = ms => { clock += ms; tick(clock); if(state==="moving"){ spent += ms; label(); } };
+let last = performance.now(); paused = false; lastT = clock;
+(function run(t){ const ms = Math.min(100, Math.max(0,t-last)); last = t; if(!hold && ms) go(ms*speed); frame(run); })(last);
+/* 声音：点过一下以后才有；慢放、暂停的时候不出声 */
+voiceOn = false; let heard = false; const sound = () => { voiceOn = heard && speed===1 && !hold; if(!voiceOn && synth) synth.cancel(); }; addEventListener("pointerdown",() => { heard = true; sound(); },true);
+const setHold = v => { hold = v; sound(); press("#stop",v); $("#stop").textContent = v ? "继续" : "暂停"; };
+
+/* 右边的清单：一组一组看，段数从头连着数，说“第几段”就不会弄混 */
+function openGroup(g){ $("#list").innerHTML = ""; let act = ""; document.querySelectorAll("#groups button").forEach(b => b.setAttribute("aria-pressed",b.textContent===GROUPS[g]));
+  CLIPS.forEach((c,i) => { if(groupOf(i)!==g) return; if(c.act!==act){ act = c.act; const h = document.createElement("h2"); h.textContent = act; $("#list").append(h); }
+    const b = document.createElement("button"); b.dataset.i = i; b.textContent = `${i+1}. ${c.name}`; b.onclick = () => { one = true; setHold(false); show(i); }; $("#list").append(b); });
+  one = false; setHold(false); show(first(g)); }
+GROUPS.map((name,g) => { const b = document.createElement("button"); b.textContent = name; b.onclick = () => openGroup(g); return b; }).reverse().forEach(b => $("#groups").append(b)); // 最新的一组放在最上面
+$("#all").onclick = () => { one = false; setHold(false); show(first(groupOf(at0))); };
+$("#again").onclick = () => { setHold(false); show(at0); };
+$("#stop").onclick = () => setHold(!hold);
+$("#step").onclick = () => { setHold(true); go(33); };
+$("#slow").onclick = () => { speed = speed===1 ? .3 : 1; sound(); press("#slow",speed!==1); };
+$("#near").onclick = () => { near = !near; press("#near",near); fit(); };
+openGroup(GROUPS.length-1);
+}
+</script>
+</body>
+</html>

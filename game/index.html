@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Getting a poke</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="inkdefs"><pattern id="wash" width="420" height="420" patternUnits="userSpaceOnUse"><image href="art/wash.png" width="420" height="420"/></pattern><pattern id="paper" width="420" height="420" patternUnits="userSpaceOnUse"><image href="art/paper.webp" width="420" height="420"/></pattern><g id="dyes"></g></defs></svg>
+<div id="app">
+  <div id="bar">
+    <button id="home" aria-label="Start over"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/></svg></button>
+    <button id="replay" aria-label="Hear it again"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg></button>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+    <button id="voice" aria-label="Voice off" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="slash" d="m17 9 5 6m0-6-5 6"/></svg></button>
+    <button id="sfx" aria-label="Sound effects off" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 16.5V6l12-2v10.500"/><circle cx="4" cy="17" r="2.300"/><circle cx="16" cy="15" r="2.300"/><path class="slash" d="M3 3l18 18"/></svg></button>
+  </div>
+  <div id="back" aria-hidden="true"></div>
+  <svg id="stage" viewBox="0 0 1200 750" role="group" aria-label="Story picture"></svg>
+  <div id="fore" aria-hidden="true"></div>
+  <div id="veil"></div>
+  <div id="cap" aria-live="polite"></div>
+</div>
+<div id="cover">
+  <button id="go" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M5 3v18l16-9z"/></svg></button>
+  <p id="note">试玩版（水彩画风），第 1 到第 6 幕都可以玩。请打开声音，点一下从头开始。</p>
+  <p id="jump"><button id="act2">直接看第 2 幕</button> <button id="act3">直接看第 3 幕</button> <button id="act4">直接看第 4、5 幕</button> <button id="act6">直接看第 6 幕</button><br><button id="try-ball">试打针：捏球</button> <button id="try-bubbles">试打针：泡泡</button> <button id="try-spy">试打针：I Spy</button></p>
+</div>
+<script src="lines.js"></script>
+<script src="engine.js"></script>
+<script src="ink.js"></script>
+<script src="art.js"></script>
+<script src="rig.js"></script>
+<script src="act1.js"></script>
+<script src="act2.js"></script>
+<script src="act3.js"></script>
+<script src="act4.js"></script>
+<script src="act5.js"></script>
+<script src="act6.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
